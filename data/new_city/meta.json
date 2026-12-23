@@ -1,0 +1,12 @@
+{
+  "city": "Mysuru",
+  "bbox": {
+    "south": 12.264146400000001,
+    "west": 76.61295209999999,
+    "north": 12.3441464,
+    "east": 76.6929521
+  },
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "placeholder_label": "Note: not measured operating data. Edit values here; do not treat them as real city inputs.",
+  "study_area_label": "PLACEHOLDER study extent: central-south Bengaluru, not the full city"
+}

@@ -1,0 +1,12 @@
+{
+  "city": "Bengaluru",
+  "bbox": {
+    "south": 12.91,
+    "west": 77.56,
+    "north": 12.99,
+    "east": 77.65
+  },
+  "attribution": "\u00a9 OpenStreetMap contributors",
+  "placeholder_label": "Note: not measured operating data. Edit values here; do not treat them as real city inputs.",
+  "study_area_label": "PLACEHOLDER study extent: central-south Bengaluru, not the full city"
+}

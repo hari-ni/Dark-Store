@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dark Store - Site selector</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Dark Store - Site selector</h1>
+    <p id="banner" class="banner">Note: The scope of this prototype is only Central-south Bengaluru. All the coverage, engagement, existing stores, and empty plots are illustrative placeholders.</p>
+    <div class="flows">
+      <button data-flow="evaluate" aria-pressed="true">Evaluate a site</button>
+      <button data-flow="search" aria-pressed="false">Find the best site</button>
+      <button data-flow="new-city" aria-pressed="false">New city</button>
+    </div>
+  </header>
+  <main>
+    <section class="map-pane">
+      <div class="toolbar">
+        <div id="conditions"></div>
+        <p class="hint" id="hint">Existing store coverage is shown first. Pick any location on the map to evaluate a site. After you pick a site, overlap and new coverage appear.</p>
+      </div>
+      <div id="search-tools" hidden>
+        <label class="search-label">Locality or area
+          <input id="locality-query" type="search" placeholder="Koramangala">
+        </label>
+        <button id="search-locality" type="button">Search</button>
+        <button id="draw-region" type="button" aria-pressed="false">Draw rectangle</button>
+        <button id="clear-region" type="button">Clear</button>
+      </div>
+      <div id="map"></div>
+      <p class="key" id="map-key"></p>
+      <p class="attrib">Note: Map data © OpenStreetMap contributors. Demand, stores, plots, rents, and flood roads are labeled placeholders.</p>
+    </section>
+    <aside>
+      <div id="evaluate-intro">
+        <h2>Evaluate a site</h2>
+        <p>Choose any location on the map. The conclusion and synopsis appear here first.</p>
+      </div>
+      <div id="search-intro" hidden>
+        <h2>Find the best site</h2>
+        <p>Choose a region first: search a locality, or draw a rectangle on the map. Placeholder empty plots inside that region are ranked. You can also click any other location to evaluate it.</p>
+        <div id="region-status" class="hint">No region selected yet.</div>
+      </div>
+      <div id="new-city-box" hidden>
+        <h2>Start in a new city</h2>
+        <p>Enter a city. Coverage can be looser than the normal 6-minute bound. Demand, costs, and plots are illustrative placeholders.</p>
+        <label>City <input id="city-name" type="text" placeholder="Mysuru"></label>
+        <button id="load-city">Load city</button>
+        <button id="reset-city">Back to Bengaluru</button>
+        <div id="new-city-summary"></div>
+      </div>
+      <div id="card"></div>
+      <div id="search-results" hidden></div>
+      <details class="assumptions-panel">
+        <summary>Edit illustrative assumptions</summary>
+        <p class="hint">These placeholders drive every number on this page. High, medium, and low basket share means the share of orders from each customer segment.</p>
+        <div id="inputs"></div>
+        <button id="apply-assumptions" type="button">Apply assumptions</button>
+      </details>
+    </aside>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

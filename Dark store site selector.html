@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dark store site selector</title>
+<meta name="claude:search" content="A prototype for choosing where to open a dark store. Click a site on an illustrative road grid to compare 6-minute coverage in normal, peak and rain, or rank empty plots by coverage and rent. Break-even is calculated per site from editable assumptions.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Semi+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);--bg:#eef1f0;--panel:#fff;--ink:#17232b;--dim:#5b6b75;--line:#cfd8d9;--road:#aab7ba;--water:#a9cfe0;--old:#8d9bc4;--new:#2f9e6e;--over:#e39b2d;--pin:#1d4fbf}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121b21;--panel:#1a262e;--ink:#e6edef;--dim:#98a9b2;--line:#2f404a;--road:#41545f;--water:#244b5e;--old:#58679a;--new:#3fbf88;--over:#f0ad45;--pin:#7ea2ff}}
+:root[data-theme="dark"]{--bg:#121b21;--panel:#1a262e;--ink:#e6edef;--dim:#98a9b2;--line:#2f404a;--road:#41545f;--water:#244b5e;--old:#58679a;--new:#3fbf88;--over:#f0ad45;--pin:#7ea2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;padding:16px}
+h1,h2{font-family:'Barlow Semi Condensed',Barlow,sans-serif;margin:0 0 8px}h1{font-size:28px}h2{font-size:19px;margin-top:20px}
+.wrap{max-width:1100px;margin:auto}.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+canvas{width:100%;display:block;background:var(--panel);border:1px solid var(--line);cursor:crosshair}
+button{font:inherit;padding:6px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.key span{margin-right:12px;white-space:nowrap}.key i{display:inline-block;width:11px;height:11px;margin-right:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+tr[data-i]{cursor:pointer}.verdict{font:600 20px 'Barlow Semi Condensed',sans-serif;margin-bottom:6px}
+label{display:flex;justify-content:space-between;gap:8px;margin:4px 0}input{width:90px;font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:2px 6px}
+p{color:var(--dim);max-width:75ch}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Dark store site selector</h1>
+<p>Click the map to evaluate a site. The town, roads, demand and rents are made up for illustration. Each square is 250 m.</p>
+<div class="cols">
+<div>
+<div id="modes"></div>
+<canvas id="map" width="1000" height="750" aria-label="Map of coverage around the selected site"></canvas>
+<p class="key"><span><i style="background:var(--old)"></i>Existing coverage</span><span><i style="background:var(--new)"></i>Newly covered</span><span><i style="background:var(--over)"></i>Overlap</span><span><i style="background:var(--water)"></i>Lake</span><span>● existing store ◆ selected site ○ empty plot</span></p>
+</div>
+<div>
+<div id="card"></div>
+<h2>Assumptions</h2>
+<div id="inputs"></div>
+</div>
+</div>
+<h2>Best sites</h2>
+<p>A ranks plots by coverage (overlap counted at half). B picks the lowest rent. Both require at least 60 squares within the ride budget. Rows are ordered by weighted monthly profit; select one to see it on the map.</p>
+<div class="scroll"><table id="best"></table></div>
+</div>
+<script>
+const W=40,H=30,N=W*H,id=(x,y)=>y*W+x;
+const lake=(x,y)=>((x-13)/4)**2+((y-20)/3)**2<1;
+const rail=(x,y)=>x===26&&y!==7&&y!==21;
+const flood=(x,y)=>(y===14&&x>5&&x<20&&x%7!==3)||(x===31&&y>16&&y<25);
+const art=v=>v%7===3;
+const SC={Normal:[25,15],Peak:[12.5,12],Rain:[17.5,11.25]},WT={Normal:.6,Peak:.25,Rain:.15};
+const A={ride:6,capture:40,high:650,medium:500,low:400,margin:20,fee:15,delivery:55,other:22,target:.5};
+const L={ride:'Ride minutes',capture:'Capture share %',high:'High basket ₹',medium:'Medium basket ₹',low:'Low basket ₹',margin:'Gross margin %',fee:'Fee per order ₹',delivery:'Delivery and packing ₹',other:'Other costs, lakh a month',target:'Target profit, lakh'};
+const demand=[],seg=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const h=(x*37+y*91+x*y*7)%10;
+demand.push(lake(x,y)?0:h<2?70:h<6?18:h<8?30:8);
+seg.push(x<15&&y<16?'high':x>25?'low':'medium')}
+const rentRate=(x,y)=>x>10&&x<26&&y>6&&y<22?190:x>4&&x<34&&y>3&&y<27?130:80;
+const stores=[[8,8],[20,15]];
+const plots=[[4,21],[10,3],[17,6],[31,10],[34,21],[24,24],[30,3],[6,14],[17,26],[22,9],[36,6],[31,24],[14,12],[2,5]];
+function reach(sx,sy,s){const t=Array(N).fill(1e9),done=new Uint8Array(N);t[id(sx,sy)]=0;const q=[id(sx,sy)];
+while(q.length){let k=0;for(let i=1;i<q.length;i++)if(t[q[i]]<t[q[k]])k=i;const c=q.splice(k,1)[0];if(done[c])continue;done[c]=1;
+const x=c%W,y=c/W|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;
+if(a<0||b<0||a>=W||b>=H||lake(a,b)||rail(a,b)||(s==='Rain'&&flood(a,b)))continue;
+const v=SC[s][(dx?art(y):art(x))?0:1],n=t[c]+.25/v*60;
+if(n<=A.ride&&n<t[id(a,b)]){t[id(a,b)]=n;q.push(id(a,b))}}}
+return t.map(v=>v<=A.ride)}
+let old={};
+const union=s=>{const r=stores.map(p=>reach(p[0],p[1],s));return r[0].map((v,i)=>v||r[1][i])};
+function evaluate(x,y){const cap=A.capture/100;let V=0,rev=0,net=0;const by={};
+for(const s in SC){const r=reach(x,y,s);let G=0,O=0,R=0,gb=0,ob=0,cells=0,nw=0,ov=0;
+r.forEach((v,i)=>{if(!v)return;cells++;const d=demand[i]*cap,b=A[seg[i]];
+if(old[s][i]){O+=d;ob+=d*b;ov++}else nw++;
+if(!old.Normal[i]){G+=d;gb+=d*b}else if(!old[s][i])R+=d});
+const S=O*.5,v=G+S,m=v?((gb+ob*.5)/v)*A.margin/100+A.fee-A.delivery:0;
+by[s]={r,G,S,R,V:v,cells,nw,ov,m};V+=WT[s]*v;rev+=WT[s]*v*30*m;net+=WT[s]*(G+R)}
+const rent=rentRate(x,y)*3000,cost=rent+A.other*1e5,m=V?rev/V/30:0,be=m>0?cost/(m*30):Infinity;
+return{x,y,by,V,net,rent,m,be,profit:rev-cost,max:rev-A.other*1e5-A.target*1e5}}
+let mode='Normal',sel=[31,10];
+const $=i=>document.getElementById(i),n=v=>isFinite(v)?Math.round(v).toLocaleString('en-IN'):'none',lk=v=>(v<0?'−':'')+'₹'+Math.abs(v/1e5).toFixed(2)+' lakh';
+function draw(e){const c=$('map').getContext('2d'),css=getComputedStyle(document.documentElement),col=k=>css.getPropertyValue('--'+k),r=e.by[mode].r;
+c.clearRect(0,0,1000,750);
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=id(x,y),o=old[mode][i];
+let f=lake(x,y)?'water':r[i]&&o?'over':r[i]?'new':o?'old':null;
+if(f){c.fillStyle=col(f);c.fillRect(x*25,y*25,24,24)}
+if(demand[i]>=70&&!f){c.fillStyle=col('road');c.fillRect(x*25+10,y*25+10,5,5)}}
+c.fillStyle=col('road');for(let v=3;v<W;v+=7){c.fillRect(v*25+10,0,4,750);if(v<H)c.fillRect(0,v*25+10,1000,4)}
+c.fillStyle=col('ink');for(let y=0;y<H;y++)if(rail(26,y))c.fillRect(26*25+9,y*25,6,16);
+const dot=(p,ch,k,s)=>{c.fillStyle=col(k);c.font=s+'px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ch,p[0]*25+12,p[1]*25+12)};
+plots.forEach(p=>dot(p,'○','ink',26));stores.forEach(p=>dot(p,'●','ink',34));dot(sel,'◆','pin',44)}
+function render(){const e=evaluate(sel[0],sel[1]);draw(e);
+const ok=e.V>=e.be,nk=e.net>=e.be;
+$('card').innerHTML=`<div class="verdict">${ok&&nk?'Build: passes both checks':ok?'Reject: relies on existing stores’ orders':'Do not build: below break-even'}</div>
+<table><tr><td>Weighted orders a day</td><td>${n(e.V)}</td></tr><tr><td>Break-even orders a day</td><td>${n(e.be)}</td></tr><tr><td>Network orders (new and rescued)</td><td>${n(e.net)}</td></tr><tr><td>Margin per order</td><td>₹${e.m.toFixed(0)}</td></tr><tr><td>Rent a month</td><td>${lk(e.rent)}</td></tr><tr><td>Highest affordable rent</td><td>${e.max>0?lk(e.max):'none'}</td></tr><tr><td>Monthly profit</td><td>${lk(e.profit)}</td></tr></table>
+<div class="scroll"><table><tr><th>Condition</th><th>Squares</th><th>New</th><th>Overlap</th><th>Orders</th></tr>${Object.entries(e.by).map(([s,b])=>`<tr><td>${s}</td><td>${b.cells}</td><td>${b.nw}</td><td>${b.ov}</td><td>${n(b.V)}</td></tr>`).join('')}</table></div>`}
+let list=[];
+function rank(){const all=plots.map(p=>evaluate(...p)).filter(e=>e.by.Normal.cells>=60),score=e=>e.by.Normal.nw+.5*e.by.Normal.ov;
+const a=[...all].sort((p,q)=>score(q)-score(p)).slice(0,3),b=[...all].sort((p,q)=>p.rent-q.rent||q.profit-p.profit).slice(0,3);
+list=[...new Set([...a,...b])].sort((p,q)=>q.profit-p.profit);
+$('best').innerHTML='<tr><th>Plot</th><th>Found by</th><th>Squares N / P / R</th><th>New / overlap</th><th>Rent</th><th>Orders / break-even</th><th>Profit a month</th></tr>'+(list.length?list.map((e,i)=>`<tr data-i="${i}" tabindex="0"><td>Plot ${plots.findIndex(p=>p[0]===e.x&&p[1]===e.y)+1}</td><td>${[a.includes(e)?'A':'',b.includes(e)?'B':''].join('')}</td><td>${e.by.Normal.cells} / ${e.by.Peak.cells} / ${e.by.Rain.cells}</td><td>${e.by.Normal.nw} / ${e.by.Normal.ov}</td><td>${lk(e.rent)}</td><td>${n(e.V)} / ${n(e.be)}</td><td>${lk(e.profit)}</td></tr>`).join(''):'<tr><td colspan="7">No plot reaches 60 squares. Increase the ride minutes.</td></tr>')}
+function all(){old={};for(const s in SC)old[s]=union(s);render();rank()}
+$('modes').innerHTML=Object.keys(SC).map(s=>`<button aria-pressed="${s===mode}">${s}</button>`).join('');
+$('modes').onclick=e=>{if(e.target.tagName!=='BUTTON')return;mode=e.target.textContent;[...$('modes').children].forEach(b=>b.setAttribute('aria-pressed',b===e.target));render()};
+$('inputs').innerHTML=Object.keys(A).map(k=>`<label>${L[k]}<input type="number" step="any" data-k="${k}" value="${A[k]}"></label>`).join('');
+$('inputs').onchange=e=>{const v=parseFloat(e.target.value);if(v>=0){A[e.target.dataset.k]=v;all()}else e.target.value=A[e.target.dataset.k]};
+$('map').onclick=e=>{const r=$('map').getBoundingClientRect(),x=Math.min(W-1,(e.clientX-r.left)/r.width*W|0),y=Math.min(H-1,(e.clientY-r.top)/r.height*H|0);if(!lake(x,y)&&!rail(x,y)){sel=[x,y];render()}};
+const pick=e=>{const t=e.target.closest('tr[data-i]');if(t){sel=[list[t.dataset.i].x,list[t.dataset.i].y];render();$('map').scrollIntoView({block:'nearest'})}};
+$('best').onclick=pick;$('best').onkeydown=e=>{if(e.key==='Enter')pick(e)};
+matchMedia('(prefers-color-scheme:dark)').onchange=render;
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+all();
+</script>
+</body>
+</html>

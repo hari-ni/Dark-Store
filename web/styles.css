@@ -1,0 +1,152 @@
+:root {
+  --bg: #eef1f0;
+  --panel: #fff;
+  --ink: #17232b;
+  --dim: #5b6b75;
+  --line: #cfd8d9;
+  --old: #8d9bc4;
+  --new: #2f9e6e;
+  --over: #e39b2d;
+  --pin: #1d4fbf;
+  --region: #1d4fbf;
+  --note: #163a7a;
+}
+* { box-sizing: border-box; }
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+header, main { padding: 8px 16px; }
+header {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+h1, h2, h3 { margin: 0 0 6px; }
+h1 { text-align: left; font-size: 20px; }
+h2 { font-size: 18px; }
+h3 { font-size: 15px; margin-top: 10px; }
+.hint, .key { color: var(--dim); }
+.hint { margin: 0; }
+.banner {
+  background: transparent;
+  border: 1px solid var(--note);
+  color: var(--note);
+  font-style: italic;
+  padding: 4px 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.attrib {
+  color: var(--dim);
+  font-style: italic;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+.flows { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.flows button, .toolbar button, aside button, #search-tools button {
+  font: inherit;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+}
+.flows button[aria-pressed="true"], .toolbar button[aria-pressed="true"], #search-tools button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(420px, 1.18fr);
+  gap: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.map-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+#map {
+  flex: 1 1 auto;
+  min-height: 180px;
+  height: auto;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.toolbar, #search-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; flex: 0 0 auto; }
+.search-label { display: flex; gap: 8px; align-items: center; }
+.search-label input, #city-name, #locality-query { width: 180px; }
+.key { margin: 6px 0 0; flex: 0 0 auto; }
+.key span { margin-right: 12px; }
+.swatch { display: inline-block; width: 11px; height: 11px; margin-right: 4px; }
+.swatch.old { background: var(--old); }
+.swatch.new { background: var(--new); }
+.swatch.over { background: var(--over); }
+.swatch.region { background: transparent; border: 2px solid var(--region); }
+.swatch.hex {
+  width: 12px;
+  height: 12px;
+  background: var(--pin);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+aside {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 12px;
+  min-height: 0;
+  overflow: auto;
+}
+label { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; }
+input { width: 110px; font: inherit; padding: 2px 6px; }
+table { border-collapse: collapse; width: 100%; background: var(--panel); margin: 6px 0 10px; }
+td, th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+td:first-child, th:first-child { text-align: left; }
+tr[data-plot] { cursor: pointer; }
+.verdict { font-weight: 700; font-size: 18px; margin-bottom: 8px; }
+.synopsis { margin: 0 0 8px; }
+.block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.score-details { margin-top: 8px; }
+.score-details summary { cursor: pointer; font-weight: 600; }
+.formula { color: var(--dim); font-size: 13px; }
+.scroll { overflow-x: auto; }
+[hidden] { display: none !important; }
+.assumptions-panel { margin-top: 16px; }
+#search-tools { margin-bottom: 6px; }
+#search-tools[hidden] { display: none !important; }
+.assumptions-panel summary { cursor: pointer; font-weight: 600; }
+.group-title { font-weight: 600; margin: 10px 0 4px; }
+.site-eval { border: 1px solid var(--line); padding: 10px 12px; margin-top: 12px; }
+.site-eval h3 { margin-top: 0; }
+.site-hex, .plot-marker { background: transparent; border: 0; }
+.plot-marker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid #17232b;
+  border-radius: 50%;
+  background: #fff;
+  color: #17232b;
+  font: 11px/1 "Segoe UI", system-ui, sans-serif;
+}
+.plot-marker.dim span { background: #cfd8d9; }
+@media (max-width: 900px) {
+  main {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(220px, 42%) minmax(0, 1fr);
+  }
+}
